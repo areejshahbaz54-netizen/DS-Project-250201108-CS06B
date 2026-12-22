@@ -1,0 +1,27 @@
+# ---- compiled binaries ----
+*.exe
+*.o
+*.obj
+*.out
+*.a
+*.lib
+
+# ---- CMake / build dirs ----
+build/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+
+# ---- large generated dataset (regenerate with generate_words) ----
+# The full 120k-word dictionary can exceed what we want in git; the generator
+# script + the small committed sample reproduce it exactly.
+data/words_full.txt
+
+# ---- editor / OS noise ----
+.vs/
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+.DS_Store
+__pycache__/
