@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WordHunt — Technical Report</title>
+<style>
+  :root { --ink:#1a1a2e; --muted:#555; --accent:#2e86ab; --line:#d9dde3; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: var(--ink);
+         max-width: 820px; margin: 0 auto; padding: 32px 28px; line-height: 1.5;
+         font-size: 13.5px; }
+  h1 { font-size: 23px; margin: 0 0 2px; }
+  h2 { font-size: 16px; color: var(--accent); border-bottom: 2px solid var(--line);
+       padding-bottom: 4px; margin-top: 26px; }
+  h3 { font-size: 13.5px; margin: 14px 0 4px; }
+  .sub { color: var(--muted); font-size: 12.5px; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 12px; }
+  th, td { border: 1px solid var(--line); padding: 5px 8px; text-align: center; }
+  th { background: #eef3f7; }
+  td.l, th.l { text-align: left; }
+  code { background: #f4f5f7; padding: 1px 4px; border-radius: 3px; font-size: 12px; }
+  .best { color: #2e7d32; font-weight: 700; }
+  .worst { color: #c62828; font-weight: 700; }
+  figure { margin: 12px 0; text-align: center; }
+  figure img { width: 100%; max-width: 560px; border: 1px solid var(--line); }
+  figcaption { font-size: 11.5px; color: var(--muted); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .note { background: #fff8e1; border-left: 3px solid #f0ad4e; padding: 8px 12px;
+          font-size: 12px; }
+  .fill { background: #fff3cd; padding: 0 3px; }
+  ul { margin: 6px 0 6px 18px; } li { margin: 2px 0; }
+  @media print {
+    body { padding: 0 6px; font-size: 11.5px; }
+    h2 { margin-top: 16px; }
+    .page-break { page-break-before: always; }
+    figure img { max-width: 480px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============================ SECTION 1 ============================ -->
+<h1>WordHunt — Wordle Solver &amp; Pattern-Constrained Word Search Engine</h1>
+<p class="sub">209111 Data Structures · Semester Project · Fall 2026 · Instructor: Hashim Ayub</p>
+
+<table>
+  <tr><th class="l">Student</th><td class="l"><span class="fill">Areej Shahbaz</span></td>
+      <th class="l">Reg. No</th><td class="l"><span class="fill">250201108</span></td></tr>
+  <tr><th class="l">Section</th><td class="l"><span class="fill">CS6B</span></td>
+      <th class="l">GitHub</th><td class="l"><span class="fill">https://github.com/areejshahbaz54-netizen/DS-Project-250201108-CS06B</span></td></tr>
+</table>
+
+<h2>Section 1 — Problem Formulation</h2>
+<p><b>Real-world motivation.</b> Word games such as Wordle, and more generally
+spell-checkers and constrained word search, repeatedly ask the same question:
+<i>given partial positional knowledge about a hidden word, which dictionary words
+are still possible, and what is the most informative next guess?</i> Doing this
+on a large dictionary, interactively, is a genuine data-structures problem: a
+naive scan is simple but slow, and the right index turns each query from
+milliseconds into microseconds.</p>
+
+<p><b>Formal definition.</b> Let <code>D</code> be a dictionary of
+<code>N</code> words each of length <code>L = 5</code> over the alphabet
+<code>Σ = {a..z}</code>. A query is a constraint set
+<code>C = (G, Y, A)</code> where <code>G</code> maps positions to required
+(green) letters, <code>Y</code> is a set of (letter, forbidden-position) pairs
+(yellow: present but not here), and <code>A</code> is a set of absent (grey)
+letters. The engine computes the candidate set
+<code>{ w ∈ D : matches(w, C) }</code>, its size, and the best next guess
+(the surviving word that maximises a positional-frequency information score).
+Operations benchmarked: <b>pattern-filter / candidate-count</b>, <b>best-guess</b>,
+<b>insert</b>, <b>delete</b>.</p>
+
+<p><b>Dataset schema &amp; scale.</b> One lowercase 5-letter token per line,
+<b>120,000 unique words</b> (<code>data/words_full.txt</code>), benchmarked at
+<code>N = 10k, 25k, 50k, 100k</code>. The dictionary is generated deterministically
+(seeded real English words + pronounceable synthetic tokens — see Section 6).</p>
+
+<!-- ============================ SECTION 2 ============================ -->
+<h2>Section 2 — Theoretical Complexity Analysis</h2>
+<p><code>N</code> = number of words, <code>L</code> = word length (5),
+<code>Σ</code> = 26, <code>K</code> = number of candidates returned,
+<code>w</code> = machine word width (64).</p>
+
+<table>
+  <tr><th class="l">Structure</th><th>Operation</th><th>Best</th><th>Average</th><th>Worst</th><th>Space</th></tr>
+  <tr><td class="l" rowspan="3"><b>Dynamic Array</b></td>
+      <td>Query (filter)</td><td>Θ(N·L)</td><td>Θ(N·L)</td><td>Θ(N·L)</td><td rowspan="3">Θ(N·L)</td></tr>
+  <tr><td>Insert</td><td>Θ(1)</td><td>Θ(1) amort.</td><td>Θ(N) (resize)</td></tr>
+  <tr><td>Delete</td><td>Θ(1)</td><td>Θ(N)</td><td>Θ(N)</td></tr>
+
+  <tr><td class="l" rowspan="3"><b>Trie</b></td>
+      <td>Query (filter)</td><td>Θ(L)</td><td>Θ(P·L)*</td><td>Θ(N·L)</td><td rowspan="3">O(nodes·Σ)</td></tr>
+  <tr><td>Insert</td><td>Θ(L)</td><td>Θ(L)</td><td>Θ(L)</td></tr>
+  <tr><td>Delete</td><td>Θ(L)</td><td>Θ(L)</td><td>Θ(L)</td></tr>
+
+  <tr><td class="l" rowspan="3"><b>Bitset Index</b></td>
+      <td>Query (count)</td><td>Θ(N/w)</td><td>Θ(N/w)</td><td>Θ(N/w)</td><td rowspan="3">Θ(Σ·L·N/w)</td></tr>
+  <tr><td>Query (filter)</td><td>Θ(N/w + K)</td><td>Θ(N/w + K)</td><td>Θ(N/w + K)</td></tr>
+  <tr><td>Insert / Delete</td><td>Θ(L) / Θ(1)†</td><td>Θ(L) / Θ(N)</td><td>Θ(N·ΣL/w) / Θ(N)</td></tr>
+</table>
+<p class="sub">* <code>P</code> = nodes reached after green/absent pruning; with
+<code>g</code> green positions the branching at those depths collapses to 1, so
+pruning is strongest when clues are selective. &nbsp; † Bitset delete is
+<code>O(1)</code> once the row is located, but locating it is an
+<code>O(N)</code> membership scan; the resize path is amortised.</p>
+
+<p><b>Key takeaway.</b> Only the Bitset Index removes the per-character
+<code>L</code> factor and divides the word count by the 64-bit word width, so its
+query cost is asymptotically <code>Θ(N/64)</code> — the same linear class as the
+array, but with a ~64× smaller constant <i>and</i> no per-word character
+comparison. The Trie is the only structure with sub-linear <code>Θ(L)</code>
+<b>delete</b>.</p>
+
+<div class="page-break"></div>
+<!-- ============================ SECTION 3 ============================ -->
+<h2>Section 3 — System Architecture &amp; Implementation Details</h2>
+
+<h3>Shared problem core (<code>wordle.cpp</code>)</h3>
+<p>All three structures call one <code>matches(word, C)</code> function, so they
+provably solve the <i>same</i> problem. <code>feedback()</code> implements the
+standard two-pass Wordle colouring (greens first, then yellows consume a
+remaining-letter tally) so duplicate letters behave correctly. A
+<code>correctness_test</code> fires 3,000 random simulated-game queries and
+asserts the three structures return identical candidate sets — the Bitset Index's
+bit logic is thus verified against the linear scan.</p>
+
+<h3>Dynamic Array — memory layout &amp; growth</h3>
+<p>A single raw <code>std::string*</code> buffer plus explicit
+<code>size</code>/<code>capacity</code>. When full it <b>doubles</b> capacity and
+copies elements (amortised O(1) append). Delete is linear search + <b>swap-and-pop</b>
+(move the last element into the hole → O(1) removal). Rule-of-five move semantics
+are implemented (copy deleted) to prevent a double-free of the raw buffer.</p>
+
+<h3>Trie — 26-way nodes &amp; branch pruning</h3>
+<p>Each <code>TrieNode</code> owns <code>TrieNode* children[26]</code> and an
+<code>endCount</code> (duplicate-safe). The query is a guided DFS where
+<b>depth = letter position</b>: at a <b>green</b> position only one child is
+followed; children whose letter is <b>absent</b> are skipped entirely; the
+remaining yellow/present clues are verified at the leaf. Delete decrements
+<code>endCount</code> and prunes now-empty nodes bottom-up so the tree does not
+accumulate dead branches. No self-balancing is required (a trie's depth is fixed
+at <code>L</code>).</p>
+
+<h3>Bitset Index — bit-plane index &amp; set algebra</h3>
+<p>For every <code>(position, letter)</code> pair we keep a hand-written
+<code>Bitset</code> (array of 64-bit words) whose bit <code>r</code> is 1 iff word
+<code>r</code> has that letter at that position; plus <code>letterAny[letter]</code>
+(word contains the letter). A query becomes set algebra:
+<code>green → AND</code>, <code>present → AND</code>,
+<code>yellow → AND-NOT</code>, <code>absent → AND-NOT</code>, starting from an
+<code>active</code> bitset. <code>AND</code>, <code>AND-NOT</code>,
+<code>popcount</code> (<code>__builtin_popcountll</code>) and set-bit iteration
+(isolate lowest bit via <code>w &amp; -w</code>) are all implemented by hand.
+There are <b>no hash collisions</b> (direct bit addressing). Delete is <b>lazy</b>
+(clear the active bit); insert sets bits and doubles bitset capacity when full.</p>
+
+<h3>Edge cases handled</h3>
+<ul>
+  <li>Duplicate letters in greens/yellows/greys (two-pass feedback + "absent only if never present").</li>
+  <li>Empty candidate set, and a word whose own secret always survives its clues (asserted in tests).</li>
+  <li>Deleting a word that is absent (all structures return <code>false</code>, no corruption).</li>
+  <li>Capacity growth under 10k+ inserts (array, bitset doubling; trie node allocation).</li>
+  <li>Windows CRLF line endings trimmed by the loader.</li>
+</ul>
+
+<!-- ============================ SECTION 4 ============================ -->
+<h2>Section 4 — Experimental Setup &amp; Empirical Benchmarks</h2>
+<p><b>Hardware / OS:</b> Intel Core i7-9850H @ 2.60 GHz, 32 GB RAM, Windows 11 Pro
+(build 26300). <b>Compiler:</b> g++ (MinGW) 6.3.0, <code>-std=c++14 -O2</code>.
+<b>Timing:</b> <code>QueryPerformanceCounter</code> (sub-microsecond).
+<b>Memory:</b> analytic footprint via each structure's <code>memoryBytes()</code>,
+cross-checked against the OS peak working set (<code>psapi</code>).
+<b>Workload per (structure, N):</b> 250 pattern queries (×3 repeats for stable
+averages) + 7,750 inserts + 2,000 deletes = <b>10,000 mixed operations</b>.
+Queries are generated from simulated Wordle games (random secret + random guesses).</p>
+
+<table>
+  <tr><th class="l">Structure</th><th>N</th><th>Query µs</th><th>Throughput q/s</th>
+      <th>Insert µs</th><th>Delete µs</th><th>Build ms</th><th>Mem MB</th></tr>
+  <tr><td class="l">DynamicArray</td><td>10k</td><td>545.5</td><td>1,833</td><td>0.49</td><td>167.0</td><td>4.5</td><td>0.43</td></tr>
+  <tr><td class="l">Trie</td><td>10k</td><td>649.3</td><td>1,540</td><td>1.00</td><td>3.28</td><td>9.0</td><td>2.50</td></tr>
+  <tr><td class="l">BitsetIndex</td><td>10k</td><td><b>14.5</b></td><td><b>69,168</b></td><td>0.31</td><td>229.7</td><td>2.7</td><td>0.74</td></tr>
+  <tr><td class="l">DynamicArray</td><td>50k</td><td>2,545.6</td><td>393</td><td>0.12</td><td>665.6</td><td>17.0</td><td>1.79</td></tr>
+  <tr><td class="l">Trie</td><td>50k</td><td>3,220.5</td><td>311</td><td>0.98</td><td>1.88</td><td>37.0</td><td>9.76</td></tr>
+  <tr><td class="l">BitsetIndex</td><td>50k</td><td><b>49.1</b></td><td><b>20,357</b></td><td>0.12</td><td>1,080.8</td><td>11.8</td><td>3.01</td></tr>
+  <tr><td class="l">DynamicArray</td><td>100k</td><td>6,492.8</td><td>154</td><td><b>0.12</b></td><td>1,314.3</td><td>43.5</td><td><b>3.57</b></td></tr>
+  <tr><td class="l">Trie</td><td>100k</td><td>4,535.7</td><td>220</td><td>1.32</td><td><b>2.78</b></td><td>85.1</td><td>17.39</td></tr>
+  <tr><td class="l">BitsetIndex</td><td>100k</td><td class="best">175.5</td><td class="best">5,699</td><td>0.27</td><td>2,246.8</td><td>42.4</td><td>6.03</td></tr>
+</table>
+<p class="sub">Full results for all four sizes:
+<code>benchmarks/results/benchmark_results.csv</code>.</p>
+
+<div class="grid2">
+  <figure><img src="plot_query_time.svg" alt="query time vs N">
+    <figcaption>Fig 1. Query latency vs N (log scale). Bitset Index is ~1–2 orders of magnitude faster.</figcaption></figure>
+  <figure><img src="plot_throughput.svg" alt="throughput vs N">
+    <figcaption>Fig 2. Query throughput vs N (log scale).</figcaption></figure>
+  <figure><img src="plot_memory.svg" alt="memory vs N">
+    <figcaption>Fig 3. Memory vs N. Array cheapest; Trie most expensive (26 pointers/node).</figcaption></figure>
+  <figure><img src="plot_build_time.svg" alt="build time vs N">
+    <figcaption>Fig 4. Build/ingest time vs N.</figcaption></figure>
+</div>
+
+<div class="page-break"></div>
+<!-- ============================ SECTION 5 ============================ -->
+<h2>Section 5 — Comparative Verdict &amp; Trade-off Analysis</h2>
+
+<p><b class="best">BEST — Bitset Index.</b> The Wordle workload is
+<b>query-dominated</b>: every interaction filters the candidate list and scores a
+best guess. The Bitset Index answers a filter in <b>175 µs at N = 100k</b> versus
+6,493 µs (array) and 4,536 µs (trie) — <b>≈ 37× faster than the array and ≈ 26×
+faster than the trie</b> — sustaining <b>5,699 queries/second</b>. It achieves
+this with modest memory (6 MB) and the fastest build. Its query cost is still
+<code>Θ(N/64)</code> asymptotically, but the 64× constant-factor win plus the
+elimination of per-character comparisons is decisive.</p>
+
+<p><b class="worst">WORST (for the primary metric) — Dynamic Array.</b> For
+querying at scale the linear scan is slowest and scales <code>Θ(N·L)</code>: its
+throughput collapses from 1,833 q/s at 10k to <b>154 q/s at 100k</b>. It remains
+the <b>most memory-efficient</b> (3.6 MB) and has the cheapest insert, so it is a
+reasonable baseline only for small <code>N</code> or write-heavy, rarely-queried
+workloads.</p>
+
+<p><b>Trie — the middle ground with a twist.</b> Counter-intuitively the Trie is
+<i>slower than the array</i> at 10k–50k and only overtakes it at 100k. Reason:
+pruning only helps at <b>green</b> positions and for <b>absent</b> letters; when
+early positions are unknown the DFS still visits most of the tree, paying pointer
+-chasing overhead the flat array avoids. Its real strength is <b>delete in
+Θ(L) ≈ 2.8 µs</b>, ~500× faster than the array/bitset O(N) deletes, and prefix
+queries. It pays for this with the <b>largest memory footprint</b> (17 MB — up to
+26 child pointers per node).</p>
+
+<h3>Crossover thresholds</h3>
+<ul>
+  <li><b>Trie vs Array (query):</b> crossover between <b>N ≈ 50k and 100k</b> —
+      below it the array's cache-friendly scan wins; above it the trie's pruning
+      starts to pay off.</li>
+  <li><b>Bitset vs all (query):</b> <b>no crossover</b> — the Bitset Index is
+      fastest at every tested size and the gap widens with N.</li>
+  <li><b>Delete-heavy workloads:</b> the Trie wins decisively at any N
+      (O(L) vs O(N)); if deletes dominated, the ranking would invert.</li>
+</ul>
+
+<p><b>One-line rule of thumb.</b> <i>Query-heavy → Bitset Index · memory-tight or
+write-only → Dynamic Array · delete-heavy or prefix queries → Trie.</i></p>
+
+<!-- ============================ SECTION 6 ============================ -->
+<h2>Section 6 — Conclusion &amp; AI / Reference Declaration</h2>
+<p><b>Conclusion.</b> Implementing one problem three ways makes the Big-O vs
+real-systems gap concrete: all three share a linear-ish query class on paper, yet
+the Bitset Index is ~37× faster in practice because constant factors, word-level
+parallelism and memory access patterns dominate at scale — while the Trie's
+theoretical pruning only helps when clues are selective. For an interactive Wordle
+solver the <b>Bitset Index is the clear winner</b>.</p>
+
+<p><b>Dataset declaration.</b> Real 5-letter English words number only ~15k, below
+the 50k+ mandate, so the dictionary is a <b>deterministic synthetic set</b>
+(seeded with real words + pronounceable consonant/vowel tokens),
+reproducible via <code>generate_words.cpp</code>. Duplicate-letter clue handling
+uses the common simplified Wordle model.</p>
+
+<p><b>Tools / references.</b> Language C++14, compiler g++ (MinGW) 6.3.0. No
+third-party libraries were used for the data structures, benchmarking or plotting
+(SVG charts are generated by hand-written C++). <code>__builtin_popcountll</code>
+(GCC intrinsic) and <code>psapi</code>/<code>QueryPerformanceCounter</code>
+(Windows API) are used for popcount and measurement only. AI assistance
+(Anthropic Claude) was used to help scaffold boilerplate and draft this report;
+all data-structure logic was reviewed and is understood by the author for the
+live viva defence. <span class="fill">&lt;Edit this declaration to match your
+own usage before submitting.&gt;</span></p>
+
+</body>
+</html>
