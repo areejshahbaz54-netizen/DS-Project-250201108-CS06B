@@ -1,0 +1,45 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='720' height='460' font-family='Segoe UI,Arial,sans-serif'>
+<rect width='720' height='460' fill='white'/>
+<text x='360' y='28' text-anchor='middle' font-size='18' font-weight='bold'>Pattern-filter query time vs N</text>
+<line x1='80' y1='50' x2='80' y2='390' stroke='#333'/>
+<line x1='80' y1='390' x2='540' y2='390' stroke='#333'/>
+<line x1='80' y1='390' x2='540' y2='390' stroke='#eee'/>
+<text x='72' y='394' text-anchor='end' font-size='11' fill='#555'>8.9</text>
+<line x1='80' y1='322' x2='540' y2='322' stroke='#eee'/>
+<text x='72' y='326' text-anchor='end' font-size='11' fill='#555'>36.6</text>
+<line x1='80' y1='254' x2='540' y2='254' stroke='#eee'/>
+<text x='72' y='258' text-anchor='end' font-size='11' fill='#555'>150.9</text>
+<line x1='80' y1='187' x2='540' y2='187' stroke='#eee'/>
+<text x='72' y='191' text-anchor='end' font-size='11' fill='#555'>622.2</text>
+<line x1='80' y1='118' x2='540' y2='118' stroke='#eee'/>
+<text x='72' y='122' text-anchor='end' font-size='11' fill='#555'>2566</text>
+<line x1='80' y1='50' x2='540' y2='50' stroke='#eee'/>
+<text x='72' y='54' text-anchor='end' font-size='11' fill='#555'>10583</text>
+<text x='80' y='410' text-anchor='middle' font-size='11' fill='#555'>10k</text>
+<text x='156' y='410' text-anchor='middle' font-size='11' fill='#555'>25k</text>
+<text x='284' y='410' text-anchor='middle' font-size='11' fill='#555'>50k</text>
+<text x='540' y='410' text-anchor='middle' font-size='11' fill='#555'>100k</text>
+<text x='310' y='442' text-anchor='middle' font-size='13'>N (number of words)</text>
+<text x='18' y='220' text-anchor='middle' font-size='13' transform='rotate(-90 18 220)'>avg query time (us, log scale)</text>
+<polyline fill='none' stroke='#d1495b' stroke-width='2.5' points='80,193 156,147 284,119 540,74 '/>
+<circle cx='80' cy='193' r='4' fill='#d1495b'/>
+<circle cx='156' cy='147' r='4' fill='#d1495b'/>
+<circle cx='284' cy='119' r='4' fill='#d1495b'/>
+<circle cx='540' cy='74' r='4' fill='#d1495b'/>
+<rect x='560' y='60' width='14' height='14' fill='#d1495b'/>
+<text x='580' y='72' font-size='12'>DynamicArray</text>
+<polyline fill='none' stroke='#2e86ab' stroke-width='2.5' points='80,184 156,126 284,108 540,91 '/>
+<circle cx='80' cy='184' r='4' fill='#2e86ab'/>
+<circle cx='156' cy='126' r='4' fill='#2e86ab'/>
+<circle cx='284' cy='108' r='4' fill='#2e86ab'/>
+<circle cx='540' cy='91' r='4' fill='#2e86ab'/>
+<rect x='560' y='84' width='14' height='14' fill='#2e86ab'/>
+<text x='580' y='96' font-size='12'>Trie</text>
+<polyline fill='none' stroke='#3fa34d' stroke-width='2.5' points='80,367 156,339 284,308 540,247 '/>
+<circle cx='80' cy='367' r='4' fill='#3fa34d'/>
+<circle cx='156' cy='339' r='4' fill='#3fa34d'/>
+<circle cx='284' cy='308' r='4' fill='#3fa34d'/>
+<circle cx='540' cy='247' r='4' fill='#3fa34d'/>
+<rect x='560' y='108' width='14' height='14' fill='#3fa34d'/>
+<text x='580' y='120' font-size='12'>BitsetIndex</text>
+</svg>
