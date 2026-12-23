@@ -30,10 +30,12 @@
   .fill { background: #fff3cd; padding: 0 3px; }
   ul { margin: 6px 0 6px 18px; } li { margin: 2px 0; }
   @media print {
-    body { padding: 0 6px; font-size: 11.5px; }
-    h2 { margin-top: 16px; }
+    body { padding: 0 6px; font-size: 11px; }
+    h2 { margin-top: 12px; }
     .page-break { page-break-before: always; }
-    figure img { max-width: 480px; }
+    figure { margin: 6px 0; }
+    figure img { max-width: 340px; }
+    figcaption { font-size: 10px; }
   }
 </style>
 </head>
@@ -112,7 +114,6 @@ array, but with a ~64× smaller constant <i>and</i> no per-word character
 comparison. The Trie is the only structure with sub-linear <code>Θ(L)</code>
 <b>delete</b>.</p>
 
-<div class="page-break"></div>
 <!-- ============================ SECTION 3 ============================ -->
 <h2>Section 3 — System Architecture &amp; Implementation Details</h2>
 
@@ -200,6 +201,18 @@ Queries are generated from simulated Wordle games (random secret + random guesse
     <figcaption>Fig 3. Memory vs N. Array cheapest; Trie most expensive (26 pointers/node).</figcaption></figure>
   <figure><img src="plot_build_time.svg" alt="build time vs N">
     <figcaption>Fig 4. Build/ingest time vs N.</figcaption></figure>
+</div>
+
+<p style="margin-top:12px"><b>Histogram view (per-structure comparison).</b> The
+same measurements shown as grouped bars per N, directly contrasting the three
+structures side by side:</p>
+<div class="grid2">
+  <figure><img src="plot_hist_query.svg" alt="query time histogram">
+    <figcaption>Fig 5. Query time per structure (log scale) — the Bitset Index
+    bar is a small fraction of the others at every N.</figcaption></figure>
+  <figure><img src="plot_hist_memory.svg" alt="memory histogram">
+    <figcaption>Fig 6. Memory per structure — the Trie's bars dominate; the
+    Dynamic Array is lowest.</figcaption></figure>
 </div>
 
 <div class="page-break"></div>

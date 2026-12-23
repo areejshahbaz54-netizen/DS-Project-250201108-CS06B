@@ -103,6 +103,11 @@ structure with sub-linear **Θ(L) delete**.
 ![Memory vs N](plot_memory.svg)
 ![Build time vs N](plot_build_time.svg)
 
+**Histogram view (per-structure comparison)** — same data as grouped bars per N:
+
+![Query time histogram](plot_hist_query.svg)
+![Memory histogram](plot_hist_memory.svg)
+
 ## Section 5 — Comparative Verdict & Trade-off Analysis
 
 - **BEST — Bitset Index.** Query-dominated workload; **175 µs at 100k** vs 6,493 µs
